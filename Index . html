@@ -4,155 +4,180 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Poultry Manager</title>
   <style>
-    body {
+    body{
       font-family: Arial, sans-serif;
-      margin: 0;
-      background: #f5f5f5;
-    }header {
-  background: #2e7d32;
-  color: white;
-  padding: 15px;
-  text-align: center;
-}
-
-.container {
-  padding: 20px;
-  max-width: 900px;
-  margin: auto;
-}
-
-.card {
-  background: white;
-  padding: 15px;
-  margin-bottom: 15px;
-  border-radius: 10px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-}
-
-input, select {
-  width: 100%;
-  padding: 10px;
-  margin-top: 5px;
-  margin-bottom: 10px;
-}
-
-button {
-  padding: 10px;
-  background: #2e7d32;
-  color: white;
-  border: none;
-  cursor: pointer;
-  width: 100%;
-  border-radius: 5px;
-}
-
-button:hover {
-  background: #1b5e20;
-}
-
-.hidden {
-  display: none;
-}
-
-.flock {
-  padding: 10px;
-  border: 1px solid #ddd;
-  margin-top: 10px;
-  border-radius: 5px;
-}
-
+      margin:0;
+      background:#f2f2f2;
+    }
+    header{
+      background:#2e7d32;
+      color:#fff;
+      padding:15px;
+      text-align:center;
+    }
+    .container{
+      max-width:900px;
+      margin:auto;
+      padding:15px;
+    }
+    .card{
+      background:#fff;
+      padding:15px;
+      margin-bottom:15px;
+      border-radius:10px;
+      box-shadow:0 2px 6px rgba(0,0,0,0.1);
+    }
+    input,select{
+      width:100%;
+      padding:10px;
+      margin-top:5px;
+      margin-bottom:10px;
+    }
+    button{
+      width:100%;
+      padding:10px;
+      background:#2e7d32;
+      color:white;
+      border:none;
+      border-radius:5px;
+      cursor:pointer;
+    }
+    button:hover{background:#1b5e20;}
+    .hidden{display:none;}
+    .nav{
+      display:flex;
+      gap:10px;
+      margin-bottom:15px;
+    }
+    .nav button{
+      flex:1;
+      background:#444;
+    }
+    .nav button.active{
+      background:#2e7d32;
+    }
+    .flock{
+      border:1px solid #ddd;
+      padding:10px;
+      border-radius:8px;
+      margin-top:10px;
+    }
   </style>
 </head>
 <body><header>
-  <h1>Poultry Farm Manager</h1>
+  <h1>Poultry Manager</h1>
 </header><div class="container">  <!-- LOGIN -->  <div id="loginPage" class="card">
     <h2>Login</h2>
-    <input id="username" placeholder="Username" />
-    <input id="password" type="password" placeholder="Password" />
+    <input id="user" placeholder="Username" />
+    <input id="pass" type="password" placeholder="Password" />
     <button onclick="login()">Login</button>
-  </div>  <!-- APP -->  <div id="appPage" class="hidden"><div class="card">
-  <h2>Add New Flock</h2>
-  <input id="birds" type="number" placeholder="Number of birds (e.g. 25, 50)" />
+  </div>  <!-- APP -->  <div id="appPage" class="hidden"><div class="nav">
+  <button class="active" onclick="showTab('dashboard')">Dashboard</button>
+  <button onclick="showTab('add')">Add Flock</button>
+  <button onclick="showTab('vaccines')">Vaccines</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="card tab">
+  <h2>Dashboard</h2>
+  <p>Total Flocks: <span id="totalFlocks">0</span></p>
+  <div id="flockList"></div>
+</div>
+
+<!-- ADD FLOCK -->
+<div id="add" class="card tab hidden">
+  <h2>Add Flock</h2>
+  <input id="birds" type="number" placeholder="Number of birds" />
   <input id="cost" type="number" placeholder="Total cost (₦)" />
-  <input id="price" type="number" placeholder="Selling price per bird (₦)" />
+  <input id="price" type="number" placeholder="Selling price per bird" />
   <select id="vaccine">
     <option>Lasota</option>
     <option>Zomboro</option>
   </select>
-  <button onclick="addFlock()">Save Flock</button>
+  <button onclick="addFlock()">Save</button>
 </div>
 
-<div class="card">
-  <h2>My Flocks</h2>
-  <div id="flockList"></div>
+<!-- VACCINES -->
+<div id="vaccines" class="card tab hidden">
+  <h2>Vaccination Reminder</h2>
+  <input id="vdate" type="date" />
+  <input id="vname" placeholder="Vaccine name" />
+  <button onclick="addVaccine()">Add Reminder</button>
+  <div id="vlist"></div>
 </div>
 
   </div></div><script>
+let flocks = JSON.parse(localStorage.getItem('flocks')||'[]');
+let vaccines = JSON.parse(localStorage.getItem('vaccines')||'[]');
 
-function login() {
-  let u = document.getElementById('username').value;
-  let p = document.getElementById('password').value;
-
-  if (u && p) {
-    localStorage.setItem('loggedIn', 'true');
+function login(){
+  let u=document.getElementById('user').value;
+  let p=document.getElementById('pass').value;
+  if(u&&p){
+    localStorage.setItem('login','true');
     document.getElementById('loginPage').classList.add('hidden');
     document.getElementById('appPage').classList.remove('hidden');
-    loadFlocks();
-  } else {
-    alert('Enter username and password');
+    render();
   }
 }
 
-function addFlock() {
-  let birds = document.getElementById('birds').value;
-  let cost = document.getElementById('cost').value;
-  let price = document.getElementById('price').value;
-  let vaccine = document.getElementById('vaccine').value;
-
-  if (!birds || !cost || !price) {
-    alert('Fill all fields');
-    return;
-  }
-
-  let flocks = JSON.parse(localStorage.getItem('flocks') || '[]');
-
-  let revenue = birds * price;
-  let profit = revenue - cost;
-
-  flocks.push({ birds, cost, price, vaccine, revenue, profit });
-
-  localStorage.setItem('flocks', JSON.stringify(flocks));
-
-  loadFlocks();
+function showTab(tab){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.add('hidden'));
+  document.getElementById(tab).classList.remove('hidden');
 }
 
-function loadFlocks() {
-  let list = document.getElementById('flockList');
-  list.innerHTML = '';
+function addFlock(){
+  let b=document.getElementById('birds').value;
+  let c=document.getElementById('cost').value;
+  let p=document.getElementById('price').value;
+  let v=document.getElementById('vaccine').value;
 
-  let flocks = JSON.parse(localStorage.getItem('flocks') || '[]');
+  let revenue=b*p;
+  let profit=revenue-c;
 
-  flocks.forEach((f, i) => {
-    list.innerHTML += `
-      <div class="flock">
-        <b>Flock ${i + 1}</b><br>
-        Birds: ${f.birds}<br>
-        Vaccine: ${f.vaccine}<br>
-        Cost: ₦${f.cost}<br>
+  flocks.push({b,c,p,v,revenue,profit});
+  localStorage.setItem('flocks',JSON.stringify(flocks));
+  render();
+}
+
+function addVaccine(){
+  let d=document.getElementById('vdate').value;
+  let n=document.getElementById('vname').value;
+  vaccines.push({d,n});
+  localStorage.setItem('vaccines',JSON.stringify(vaccines));
+  render();
+}
+
+function render(){
+  document.getElementById('totalFlocks').innerText=flocks.length;
+
+  let list=document.getElementById('flockList');
+  list.innerHTML='';
+
+  flocks.forEach((f,i)=>{
+    list.innerHTML+=`
+      <div class='flock'>
+        <b>Flock ${i+1}</b><br>
+        Birds: ${f.b}<br>
+        Vaccine: ${f.v}<br>
         Revenue: ₦${f.revenue}<br>
         Profit: ₦${f.profit}
       </div>
     `;
   });
+
+  let vlist=document.getElementById('vlist');
+  vlist.innerHTML='';
+  vaccines.forEach(v=>{
+    vlist.innerHTML+=`<div class='flock'>${v.d} - ${v.n}</div>`;
+  });
 }
 
-window.onload = function() {
-  if (localStorage.getItem('loggedIn') === 'true') {
-    document.getElementById('loginPage').classList.add('hidden');
-    document.getElementById('appPage').classList.remove('hidden');
-    loadFlocks();
-  }
-};
-
+if(localStorage.getItem('login')==='true'){
+  document.getElementById('loginPage').classList.add('hidden');
+  document.getElementById('appPage').classList.remove('hidden');
+  render();
+}
 </script></body>
 </html>
+  
